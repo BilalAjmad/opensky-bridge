@@ -30,6 +30,14 @@ KILO_JS = str(Path(_kilo).parent / "node_modules" / "@kilocode" / "cli" / "bin" 
 if not os.path.exists(KILO_JS):
     raise RuntimeError(f"kilo entry script not found: {KILO_JS}")
 
+_opencode = shutil.which("opencode")
+# the npm shim is a .cmd/.ps1 that subprocess cannot launch directly;
+# prefer the real executable it wraps
+OPENCODE_EXE = None
+if _opencode:
+    _exe = Path(_opencode).parent / "node_modules" / "@opencode" / "cli" / "bin" / "opencode.exe"
+    OPENCODE_EXE = str(_exe) if _exe.exists() else _opencode
+
 # Add any free CLI/agent here: one dict per CLI. It is called as
 #   <cmd> <prompt> <extra> [-m model] [-f file ...]
 # The OpenAI "model" name Opensky sends selects the backend (unknown -> DEFAULT_BACKEND).
@@ -40,13 +48,14 @@ BACKENDS = {
         "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
         "retry": "openrouter/recursive/flint-v1.1:free",  # tried once if the model errors
     },
-    "opencode": {
-        "cmd": ["opencode", "run"],
+}
+if OPENCODE_EXE:
+    BACKENDS["opencode"] = {
+        "cmd": [OPENCODE_EXE, "run"],
         "extra": ["--auto"],
         "model": "",  # empty = the CLI's own default model
         "retry": "",
-    },
-}
+    }
 DEFAULT_BACKEND = "kilo"
 RUN_TIMEOUT = 120  # seconds per CLI invocation
 RETRY_TIMEOUT = 300  # the fallback model is slower: it reads images with tools

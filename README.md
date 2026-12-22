@@ -6,7 +6,7 @@ Opensky sends OpenAI-style chat completions (text + screen captures) to this ser
 
 ## Status
 
-**Progress: 87.5% complete** (7 of 8 tasks done)
+**Progress: 100% complete** (8 of 8 tasks done)
 
 - [x] OpenAI-compatible server: `/v1/chat/completions`, `/v1/models`, `/health`
 - [x] Headless Kilo CLI invocation (prompt before `-f`, no shell, NDJSON event parsing)
@@ -14,8 +14,8 @@ Opensky sends OpenAI-style chat completions (text + screen captures) to this ser
 - [x] Multi-CLI backend registry (Kilo + OpenCode; any CLI is one dict entry in `BACKENDS`)
 - [x] One-click start with `start.bat`
 - [x] Unit tests + endpoint contract checks
-- [x] Live text reply through the bridge
-- [ ] Live OpenCode backend test (not run: it would spend the OpenCode account's credits)
+- [x] Live text reply through the bridge (Kilo)
+- [x] Live OpenCode backend test (replied `OK` in 25s through the bridge)
 
 ## Requirements
 
@@ -57,7 +57,8 @@ BACKENDS = {
 Each entry is called as `<cmd> <prompt> <extra> [-m model] [-f file ...]`.
 `model: ""` means the CLI's own default; `retry` is tried once (with a longer
 timeout) after a failure. Any free CLI that takes that argument shape can be
-added with one dict.
+added with one dict. The `opencode` backend only appears when OpenCode is
+installed.
 
 ## Notes
 
