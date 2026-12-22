@@ -1,25 +1,31 @@
 # opensky-bridge
 
-A small local bridge that lets the Opensky app ("Connect your own server") drive the free Kilo Code CLI.
+A small local bridge that lets the Opensky app ("Connect your own server") drive free CLI agents - Kilo Code, OpenCode, or any CLI you add.
 
-Opensky sends OpenAI-style chat completions (text + screen captures) to this server. The server saves any images, runs `kilo run` headlessly, and returns the model's reply.
+Opensky sends OpenAI-style chat completions (text + screen captures) to this server. The server saves any images, runs the chosen CLI headlessly, and returns the reply.
 
 ## Status
 
-**Progress: 80% complete** (4 of 5 tasks done)
+**Progress: 87.5% complete** (7 of 8 tasks done)
 
-- [x] Bridge server with OpenAI-compatible `/v1/chat/completions`, `/v1/models` and `/health`
-- [x] Headless Kilo Code CLI invocation (message before `-f`, no shell, NDJSON event parsing)
-- [x] Image (screenshot) support with temp-file cleanup
-- [x] Unit tests + endpoint contract verified (server survives long requests, no temp files leak)
-- [ ] Live model reply end to end (blocked: OpenRouter free-models-per-day limit exhausted; resets 00:00 UTC / 05:00 PKT)
+- [x] OpenAI-compatible server: `/v1/chat/completions`, `/v1/models`, `/health`
+- [x] Headless Kilo CLI invocation (prompt before `-f`, no shell, NDJSON event parsing)
+- [x] Screenshot (image) input, verified end to end through the bridge
+- [x] Multi-CLI backend registry (Kilo + OpenCode; any CLI is one dict entry in `BACKENDS`)
+- [x] One-click start with `start.bat`
+- [x] Unit tests + endpoint contract checks
+- [x] Live text reply through the bridge
+- [ ] Live OpenCode backend test (not run: it would spend the OpenCode account's credits)
 
 ## Requirements
 
 - Python 3.11 with `fastapi` and `uvicorn`
 - Kilo Code CLI installed and logged in (`kilo models` should list models)
+- OpenCode CLI optional
 
-## Run
+## Start
+
+Double-click `start.bat`, or:
 
 ```powershell
 cd C:\opensky-bridge
@@ -31,11 +37,32 @@ Listens on `http://127.0.0.1:8000` (localhost only).
 ## Connect Opensky
 
 - Server URL / Base URL: `http://127.0.0.1:8000`
-- Model Name: `kilo-free-cli`
+- Model Name: `kilo` (or `opencode`)
 - API Key: anything non-empty (e.g. `free`)
 
-## Configuration
+The model name selects the backend; an unknown name falls back to
+`DEFAULT_BACKEND` (`kilo`).
 
-Edit `KILO_MODEL` / `FALLBACK_MODEL` at the top of `bridge.py` to switch models.
-`kilo run --auto` can approve permission prompts on its own, which is why the
-server binds to 127.0.0.1 only.
+## Backends
+
+At the top of `bridge.py`:
+
+```python
+BACKENDS = {
+    "kilo": { "cmd": [...], "extra": [...], "model": "...", "retry": "..." },
+    "opencode": { "cmd": ["opencode", "run"], "extra": ["--auto"], "model": "", "retry": "" },
+}
+```
+
+Each entry is called as `<cmd> <prompt> <extra> [-m model] [-f file ...]`.
+`model: ""` means the CLI's own default; `retry` is tried once (with a longer
+timeout) after a failure. Any free CLI that takes that argument shape can be
+added with one dict.
+
+## Notes
+
+- During OpenRouter/Nvidia outages, image replies can take 3-6 minutes: the
+  fallback model reads the screenshot with tools instead of native vision.
+- Free-model daily quota resets at 00:00 UTC (05:00 PKT).
+- `--auto` lets the CLIs approve their own permission prompts, which is why
+  the server binds to `127.0.0.1` only.
